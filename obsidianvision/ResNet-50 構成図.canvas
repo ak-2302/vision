@@ -1,0 +1,307 @@
+{
+  "nodes": [
+    {
+      "id": "9b33190cc5084ad1",
+      "type": "group",
+      "x": -50,
+      "y": -60,
+      "width": 570,
+      "height": 1710,
+      "label": "ResNet-50 全体 · 入力 224×224",
+      "color": "4"
+    },
+    {
+      "id": "9ad0ef229db04426",
+      "type": "group",
+      "x": 650,
+      "y": -60,
+      "width": 900,
+      "height": 1840,
+      "label": "Bottleneck の内部 · 16ブロック共通構造",
+      "color": "5"
+    },
+    {
+      "id": "de4f995c6ef14ac1",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 460,
+      "height": 110,
+      "text": "# 入力画像\n\nN×3×224×224",
+      "color": "4"
+    },
+    {
+      "id": "d1f95a129af14495",
+      "type": "text",
+      "x": 0,
+      "y": 165,
+      "width": 460,
+      "height": 140,
+      "text": "## Stem\nConv 7×7 / stride 2 → BN → ReLU\nMaxPool 3×3 / stride 2\n出力 N×64×56×56",
+      "color": "4"
+    },
+    {
+      "id": "31bebaa3586e4525",
+      "type": "text",
+      "x": 0,
+      "y": 360,
+      "width": 460,
+      "height": 210,
+      "text": "## layer1 · 3 Bottlenecks\nブロック 0、1、2\n内部幅 64 / 出力 256ch\n出力 N×256×56×56",
+      "color": "4"
+    },
+    {
+      "id": "d87d25a212934ad8",
+      "type": "text",
+      "x": 0,
+      "y": 630,
+      "width": 460,
+      "height": 210,
+      "text": "## layer2 · 4 Bottlenecks\nブロック 0、1、2、3\n内部幅 128 / 出力 512ch\n出力 N×512×28×28",
+      "color": "5"
+    },
+    {
+      "id": "88597df30bae4aef",
+      "type": "text",
+      "x": 0,
+      "y": 900,
+      "width": 460,
+      "height": 210,
+      "text": "## layer3 · 6 Bottlenecks\nブロック 0、1、2、3、4、5\n内部幅 256 / 出力 1024ch\n出力 N×1024×14×14",
+      "color": "3"
+    },
+    {
+      "id": "0b9353ba3fef4a3d",
+      "type": "text",
+      "x": 0,
+      "y": 1170,
+      "width": 460,
+      "height": 210,
+      "text": "## layer4 · 3 Bottlenecks\nブロック 0、1、2\n内部幅 512 / 出力 2048ch\n出力 N×2048×7×7",
+      "color": "6"
+    },
+    {
+      "id": "9c7b02d15312448f",
+      "type": "text",
+      "x": 0,
+      "y": 1435,
+      "width": 460,
+      "height": 160,
+      "text": "## 分類ヘッド\nGlobal AvgPool → Flatten\nLinear 2048 → 1000\n出力 N×1000 logits",
+      "color": "4"
+    },
+    {
+      "id": "df10e0c24e9b4b0d",
+      "type": "text",
+      "x": 700,
+      "y": 0,
+      "width": 800,
+      "height": 130,
+      "text": "# Bottleneck\n主経路と残差経路を加算します。\n例は layer1.1 の形状。各 stage のチャネル数と空間サイズは変わります。",
+      "color": "5"
+    },
+    {
+      "id": "c1a33059a3c148e8",
+      "type": "text",
+      "x": 900,
+      "y": 190,
+      "width": 380,
+      "height": 95,
+      "text": "## 入力\n例 N×256×56×56",
+      "color": "5"
+    },
+    {
+      "id": "a1fedd6a3ac245fe",
+      "type": "text",
+      "x": 700,
+      "y": 350,
+      "width": 380,
+      "height": 120,
+      "text": "## conv1 · 1×1\n256 → 64ch\nBN → ReLU",
+      "color": "5"
+    },
+    {
+      "id": "21fa9bbc35b6446f",
+      "type": "text",
+      "x": 700,
+      "y": 530,
+      "width": 380,
+      "height": 120,
+      "text": "## conv2 · 3×3\n64 → 64ch\nBN → ReLU",
+      "color": "5"
+    },
+    {
+      "id": "12cbffd9b0944c7c",
+      "type": "text",
+      "x": 700,
+      "y": 710,
+      "width": 380,
+      "height": 120,
+      "text": "## conv3 · 1×1\n64 → 256ch\nBN",
+      "color": "5"
+    },
+    {
+      "id": "bfb6adbe8b0a455f",
+      "type": "text",
+      "x": 1140,
+      "y": 350,
+      "width": 360,
+      "height": 180,
+      "text": "## 残差経路\n通常は入力を保持\n形状が変わる場合は\n1×1 Conv → BN",
+      "color": "6"
+    },
+    {
+      "id": "70092a01172e4194",
+      "type": "text",
+      "x": 900,
+      "y": 930,
+      "width": 380,
+      "height": 105,
+      "text": "## 残差加算\n主経路 + 残差経路",
+      "color": "3"
+    },
+    {
+      "id": "91216a40072c415f",
+      "type": "text",
+      "x": 900,
+      "y": 1100,
+      "width": 380,
+      "height": 95,
+      "text": "## ReLU\n出力 → 次のブロック",
+      "color": "5"
+    },
+    {
+      "id": "89dd06c3c66540fe",
+      "type": "text",
+      "x": 700,
+      "y": 1280,
+      "width": 800,
+      "height": 240,
+      "text": "## ブロックごとの設定\n例 `layer1.0.conv1` と `layer1.1.conv1`\n重み幅・出力幅・累積幅を個別に検討します。\n\nstage の先頭では射影が入る場合があります。torchvision の縮小 stride は conv2 と射影側に配置されます。",
+      "color": "3"
+    },
+    {
+      "id": "2f136a04160446f9",
+      "type": "file",
+      "file": "ResNet-50 の演算構造.md",
+      "x": 700,
+      "y": 1580,
+      "width": 800,
+      "height": 130
+    }
+  ],
+  "edges": [
+    {
+      "id": "731431df1e81404b",
+      "fromNode": "de4f995c6ef14ac1",
+      "fromSide": "bottom",
+      "toNode": "d1f95a129af14495",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "531f4b12fa124de7",
+      "fromNode": "d1f95a129af14495",
+      "fromSide": "bottom",
+      "toNode": "31bebaa3586e4525",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "b34d34122f314f20",
+      "fromNode": "31bebaa3586e4525",
+      "fromSide": "bottom",
+      "toNode": "d87d25a212934ad8",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "3b002a4969e94366",
+      "fromNode": "d87d25a212934ad8",
+      "fromSide": "bottom",
+      "toNode": "88597df30bae4aef",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "a090d3c8208c4c5b",
+      "fromNode": "88597df30bae4aef",
+      "fromSide": "bottom",
+      "toNode": "0b9353ba3fef4a3d",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "3116fbe36a20477d",
+      "fromNode": "0b9353ba3fef4a3d",
+      "fromSide": "bottom",
+      "toNode": "9c7b02d15312448f",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "3f9e62a2eacc405f",
+      "fromNode": "df10e0c24e9b4b0d",
+      "fromSide": "bottom",
+      "toNode": "c1a33059a3c148e8",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "2f72c7ee70a9485a",
+      "fromNode": "c1a33059a3c148e8",
+      "fromSide": "bottom",
+      "toNode": "a1fedd6a3ac245fe",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "159d0e108e514f2e",
+      "fromNode": "a1fedd6a3ac245fe",
+      "fromSide": "bottom",
+      "toNode": "21fa9bbc35b6446f",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "0f2a97306d154af5",
+      "fromNode": "21fa9bbc35b6446f",
+      "fromSide": "bottom",
+      "toNode": "12cbffd9b0944c7c",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "674827c18ba14d1d",
+      "fromNode": "c1a33059a3c148e8",
+      "fromSide": "right",
+      "toNode": "bfb6adbe8b0a455f",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "0355ed2b7dd0461c",
+      "fromNode": "12cbffd9b0944c7c",
+      "fromSide": "bottom",
+      "toNode": "70092a01172e4194",
+      "toSide": "left",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "f15d291970f042f4",
+      "fromNode": "bfb6adbe8b0a455f",
+      "fromSide": "bottom",
+      "toNode": "70092a01172e4194",
+      "toSide": "right",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "d1d370304a7144a8",
+      "fromNode": "70092a01172e4194",
+      "fromSide": "bottom",
+      "toNode": "91216a40072c415f",
+      "toSide": "top",
+      "toEnd": "arrow"
+    }
+  ]
+}
