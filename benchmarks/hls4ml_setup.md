@@ -46,3 +46,16 @@ python benchmarks/hls4ml_config_check.py --config configs/hls4ml/resnet50.json
 確認スクリプトは JSON を読み、内部グラフの重み型を照合します。
 入力は224×224に固定です。初期値は精度校正や FPGA 資源制約から最適化していません。
 `ReuseFactor=1` は生成時の初期値です。RTL 合成・数値一致は別途検証が必要です。
+
+## 元の FP32 精度を指定する設定
+
+`configs/hls4ml/resnet50_fp32.json` は hls4ml の重み・出力・バイアス・累積器・
+BN の型に `float` を指定した基準設定です。Vitis の C++ `float` は単精度です。
+
+```zsh
+python benchmarks/hls4ml_config_check.py --config configs/hls4ml/resnet50_fp32.json
+```
+
+176エントリのグラフ変換と54個の重み型の反映を確認しています。
+演算順序や融合によって PyTorch FP32 と結果が異なる可能性があります。
+C++ シミュレーションによる数値比較と RTL 合成は未検証です。

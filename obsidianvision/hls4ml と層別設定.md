@@ -41,3 +41,9 @@ Conv ごとに weight、bias、result、accum を編集できます。
 初期値は重み・出力16bit／小数10bit、累積40bit／小数20bitです。
 全54個の Conv / Linear の重み型が内部グラフに反映されることを確認しました。
 設定の数値精度・資源量は未検証です。
+
+## FP32 基準設定
+
+`configs/hls4ml/resnet50_fp32.json` は hls4ml の数値型を `float` に指定します。
+176エントリの変換と54個の重み型の反映を確認しました。
+PyTorch との数値一致、C++ シミュレーション、RTL 合成は未検証です。
