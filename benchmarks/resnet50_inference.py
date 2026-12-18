@@ -75,7 +75,12 @@ def main():
         "batch_size": args.batch_size,
         "warmup": args.warmup,
         "runs": args.runs,
-        "latency_ms": {"mean": statistics.mean(times), "median": statistics.median(times), "min": min(times), "max": max(times)},
+        "latency_ms": {
+            "mean": statistics.mean(times),
+            "median": statistics.median(times),
+            "min": min(times),
+            "max": max(times),
+        },
         "top5_first_image": top5,
     }
     output = json.dumps(result, ensure_ascii=False, indent=2)
