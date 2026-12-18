@@ -1,0 +1,35 @@
+---
+title: hls4ml と層別設定
+tags:
+  - hls
+  - quantization
+---
+
+# hls4ml と層別設定
+
+`granularity="name"` は hls4ml が認識した演算ノードごとに設定を生成します。PyTorch の階層名と変換後の名前は照合が必要です。
+
+## 確認したこと
+
+hls4ml 1.3.1、Vitis バックエンド指定、未学習の torchvision ResNet-50 で検証しました。入力は 3×224×224 です。
+
+元の `AdaptiveAvgPool2d` は設定生成時に unsupported エラーになりました。最終特徴マップが 7×7 の条件で `AvgPool2d(7)` に置き換えると、176 エントリの設定生成と内部グラフ変換が成功しました。
+
+| ノード | 設定した重み型 | 変換後の型 |
+|---|---|---|
+| layer1_0_conv1 | ap_fixed<12,4> | ap_fixed<12,4> |
+| layer1_1_conv1 | ap_fixed<8,4> | ap_fixed<8,4> |
+
+`ap_fixed<W,I>` の小数部幅は $W-I$ です。符号は整数部に含まれます。
+
+## 設定手順
+
+1. `config_from_pytorch_model` に `granularity="name"` を指定します。
+2. `LayerName` の実際のキーを確認します。
+3. 対象ノードの `Precision` の weight、bias、result、accum を変更します。
+4. 変換後のグラフで型を確認します。
+
+> [!warning] 未検証
+> 確認したのは内部グラフの型です。RTL 合成、ビット一致、精度一致、FPGA に収まるかは未検証です。変換に使った一時環境はリポジトリに含まれません。
+
+[設定資料](https://github.com/fastmachinelearning/hls4ml/blob/main/docs/api/configuration.rst) と [PyTorch 対応資料](https://fastmachinelearning.org/hls4ml/frontend/pytorch.html) を参照してください。
