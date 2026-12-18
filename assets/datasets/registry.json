@@ -1,0 +1,32 @@
+{
+  "revision": "d626240be2538720e83103a0e1178d24aca8b12c",
+  "repository": "https://huggingface.co/datasets/vaishaal/ImageNetV2",
+  "project": "https://github.com/modestyachts/ImageNetV2",
+  "license_note": "Code license does not cover images. Check Flickr image rights before redistribution.",
+  "datasets": {
+    "matched-frequency": {
+      "archive": "imagenetv2-matched-frequency.tar.gz",
+      "sha256": "f0c37fdf925916b19ea1323cd9a2208cdb6959ba2c32eef2a7fc393835c9ca7c",
+      "bytes": 1264079360,
+      "tree_sha256": "33b168b3c82316bc86e005f3d9de59207828f5add118aa7f4bada62f51c31e90"
+    },
+    "threshold-0.7": {
+      "archive": "imagenetv2-threshold0.7.tar.gz",
+      "sha256": "32142bfe998f9cfa4141be691f6a80eeb1e27b24bd532a668eb08c26d98897a2",
+      "bytes": 1249906176,
+      "tree_sha256": "7548c06b5686886833496bc0f6cc8c04800205024ac8c996b8a989bc8f11d00a"
+    },
+    "top-images": {
+      "archive": "imagenetv2-top-images.tar.gz",
+      "sha256": "85e4ace30f3f0d660152062254b8759dda66267b27f7ec0fd8d5768f1073a04b",
+      "bytes": 1245927936,
+      "tree_sha256": "eeeeeefa452162bb532d072990aaaa699b13868c06f3c6a37321c6d5d1ad88cf"
+    }
+  },
+  "metrics": {
+    "top1": "matched-frequency",
+    "top5": "threshold-0.7",
+    "cross_entropy": "top-images",
+    "per_class": "matched-frequency"
+  }
+}
