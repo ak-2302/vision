@@ -30,6 +30,6 @@ hls4ml 1.3.1、Vitis バックエンド指定、未学習の torchvision ResNet-
 4. 変換後のグラフで型を確認します。
 
 > [!warning] 未検証
-> 確認したのは内部グラフの型です。RTL 合成、ビット一致、精度一致、FPGA に収まるかは未検証です。変換に使った一時環境はリポジトリに含まれません。
+> 確認したのは内部グラフの型です。RTL 合成、ビット一致、精度一致、FPGA に収まるかは未検証です。hls4ml 1.3.1 は `requirements-hls.txt` で導入できます。再検証は `python benchmarks/hls4ml_config_check.py` を実行します。
 
 [設定資料](https://github.com/fastmachinelearning/hls4ml/blob/main/docs/api/configuration.rst) と [PyTorch 対応資料](https://fastmachinelearning.org/hls4ml/frontend/pytorch.html) を参照してください。
