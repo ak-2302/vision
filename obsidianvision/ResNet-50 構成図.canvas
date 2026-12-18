@@ -126,8 +126,8 @@
       "x": 700,
       "y": 0,
       "width": 800,
-      "height": 130,
-      "text": "# Bottleneck\n主経路と残差経路を加算します。\n例は layer1.1 の形状。各 stage のチャネル数と空間サイズは変わります。",
+      "height": 160,
+      "text": "# Bottleneck\n主経路と残差経路を加算します。\n例は layer1.1 の形状。各 stage のチャネル数と空間サイズは変わります。\n\n[[ResNet-50 ブロック内部.canvas|全16ブロックの演算詳細を開く]]",
       "color": "5"
     },
     {
