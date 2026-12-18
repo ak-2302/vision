@@ -33,3 +33,11 @@ hls4ml 1.3.1、Vitis バックエンド指定、未学習の torchvision ResNet-
 > 確認したのは内部グラフの型です。RTL 合成、ビット一致、精度一致、FPGA に収まるかは未検証です。hls4ml 1.3.1 は `requirements-hls.txt` で導入できます。再検証は `python benchmarks/hls4ml_config_check.py` を実行します。
 
 [設定資料](https://github.com/fastmachinelearning/hls4ml/blob/main/docs/api/configuration.rst) と [PyTorch 対応資料](https://fastmachinelearning.org/hls4ml/frontend/pytorch.html) を参照してください。
+
+## 設定ファイル
+
+`configs/hls4ml/resnet50.json` に176エントリの初期設定を保存しました。
+Conv ごとに weight、bias、result、accum を編集できます。
+初期値は重み・出力16bit／小数10bit、累積40bit／小数20bitです。
+全54個の Conv / Linear の重み型が内部グラフに反映されることを確認しました。
+設定の数値精度・資源量は未検証です。

@@ -9,9 +9,40 @@ python -m pip check
 python benchmarks/hls4ml_config_check.py
 ```
 
-確認スクリプトは未学習 ResNet-50 の設定生成と内部グラフ変換を実行します。
+確認スクリプトは未学習 ResNet-50 に JSON 設定を適用し、内部グラフに変換します。
 224×224 入力に合わせて最終プーリングを `AvgPool2d(7)` に置換しています。
-変換後の2つの Conv の重み型を検査します。
+変換後の Conv / Linear の重み型を検査します。
 
 Vitis HLS による合成・RTL 協調シミュレーションには別途対応環境と
 ベンダーツールが必要です。設定生成の成功は数値一致や合成成功を保証しません。
+
+## 層別設定 JSON
+
+`configs/hls4ml/resnet50.json` に Vitis 向け hls4ml 設定を保存しています。
+`LayerName` のキーごとに設定を変更できます。
+
+```json
+{
+  "layer1_0_conv1": {
+    "Precision": {
+      "result": "ap_fixed<16,6,AP_RND_CONV,AP_SAT>",
+      "weight": "ap_fixed<16,6,AP_RND_CONV,AP_SAT>",
+      "bias": "ap_fixed<32,12,AP_RND_CONV,AP_SAT>",
+      "accum": "ap_fixed<40,20,AP_RND_CONV,AP_SAT>"
+    }
+  }
+}
+```
+
+上記は `LayerName` 内の抜粋です。全設定には `ReuseFactor` なども含まれます。
+`ap_fixed<W,I>` の小数部幅は W−I です。初期値は重み・出力が16bit／小数10bit、
+Conv の累積器が40bit／小数20bitです。最近接偶数丸めと飽和を指定しています。
+BN の scale / bias には32bit／小数20bitを指定しています。
+
+```zsh
+python benchmarks/hls4ml_config_check.py --config configs/hls4ml/resnet50.json
+```
+
+確認スクリプトは JSON を読み、内部グラフの重み型を照合します。
+入力は224×224に固定です。初期値は精度校正や FPGA 資源制約から最適化していません。
+`ReuseFactor=1` は生成時の初期値です。RTL 合成・数値一致は別途検証が必要です。
