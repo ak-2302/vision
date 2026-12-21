@@ -85,7 +85,7 @@ def main():
                 for block, (output, entry) in futures.items()
             }
             for future in as_completed(futures):
-                block, output, entry, started = futures[future]
+                block, output, entry = futures[future]
                 code, elapsed = future.result()
                 entry.update(elapsed_seconds=elapsed, exit_code=code,
                              finished_at=datetime.now(timezone.utc).isoformat())
