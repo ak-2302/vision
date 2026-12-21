@@ -1,0 +1,267 @@
+{
+  "experiment": "hls4ml_cpp_simulation",
+  "config": "configs/hls4ml/resnet50_blockwise/layer3_5.json",
+  "started_at": "2026-12-21T06:15:07.396715+00:00",
+  "finished_at": "2026-12-21T06:59:19.979632+00:00",
+  "config_sha256": "5cf28a0027abe5b8071d667a892526fb04fa63133cc2b92a214a82b4e5f734e6",
+  "weights": "IMAGENET1K_V2",
+  "dataset": "matched-frequency",
+  "dataset_tree_sha256": "33b168b3c82316bc86e005f3d9de59207828f5add118aa7f4bada62f51c31e90",
+  "seed": 0,
+  "images": 10,
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "torch_version": "2.6.0+cu118",
+  "hls4ml_version": "1.3.1",
+  "torch_device": "cuda",
+  "backend": "Vitis",
+  "simulation_compatibility_patch": true,
+  "cpp_optimization": "-O2",
+  "compile_seconds": 147.0320635449998,
+  "metrics": {
+    "torch": {
+      "top1_percent": 70.0,
+      "top5_percent": 90.0,
+      "cross_entropy": 1.7567354962200734
+    },
+    "hls": {
+      "top1_percent": 70.0,
+      "top5_percent": 90.0,
+      "cross_entropy": 1.753262705910851
+    }
+  },
+  "top1_agreement_percent": 100.0,
+  "logit_mae": 0.006059953960799612,
+  "logit_max_abs": 0.07402563095092773,
+  "per_image": [
+    {
+      "dataset_index": 6311,
+      "target": 667,
+      "torch_top5": [
+        667,
+        400,
+        501,
+        522,
+        775
+      ],
+      "hls_top5": [
+        667,
+        400,
+        501,
+        522,
+        775
+      ],
+      "torch_cross_entropy": 1.2111668499471382,
+      "hls_cross_entropy": 1.2189615009509291,
+      "logit_mae": 0.006584333501756192,
+      "logit_max_abs": 0.04502153396606445,
+      "hls_predict_seconds": 262.94789701300033
+    },
+    {
+      "dataset_index": 6890,
+      "target": 719,
+      "torch_top5": [
+        633,
+        918,
+        749,
+        611,
+        929
+      ],
+      "hls_top5": [
+        633,
+        918,
+        749,
+        611,
+        929
+      ],
+      "torch_cross_entropy": 5.190866488471875,
+      "hls_cross_entropy": 5.177238635298831,
+      "logit_mae": 0.008686945790192113,
+      "logit_max_abs": 0.05756974220275879,
+      "hls_predict_seconds": 246.09909628199966
+    },
+    {
+      "dataset_index": 663,
+      "target": 158,
+      "torch_top5": [
+        253,
+        158,
+        171,
+        166,
+        179
+      ],
+      "hls_top5": [
+        253,
+        158,
+        171,
+        166,
+        179
+      ],
+      "torch_cross_entropy": 1.981702905348274,
+      "hls_cross_entropy": 1.9335085018945222,
+      "logit_mae": 0.005666422787122429,
+      "logit_max_abs": 0.0628058910369873,
+      "hls_predict_seconds": 246.11199027800012
+    },
+    {
+      "dataset_index": 4242,
+      "target": 480,
+      "torch_top5": [
+        480,
+        713,
+        918,
+        851,
+        881
+      ],
+      "hls_top5": [
+        480,
+        713,
+        918,
+        881,
+        851
+      ],
+      "torch_cross_entropy": 0.4778977532071973,
+      "hls_cross_entropy": 0.4575132717772484,
+      "logit_mae": 0.007328406828455627,
+      "logit_max_abs": 0.05696249008178711,
+      "hls_predict_seconds": 245.97698985100033
+    },
+    {
+      "dataset_index": 8376,
+      "target": 852,
+      "torch_top5": [
+        852,
+        752,
+        574,
+        429,
+        990
+      ],
+      "hls_top5": [
+        852,
+        752,
+        574,
+        429,
+        990
+      ],
+      "torch_cross_entropy": 0.5659239458413684,
+      "hls_cross_entropy": 0.5684626803034972,
+      "logit_mae": 0.0028262526331236586,
+      "logit_max_abs": 0.019789159297943115,
+      "hls_predict_seconds": 245.45992825400026
+    },
+    {
+      "dataset_index": 7961,
+      "target": 815,
+      "torch_top5": [
+        815,
+        74,
+        72,
+        73,
+        77
+      ],
+      "hls_top5": [
+        815,
+        74,
+        72,
+        73,
+        77
+      ],
+      "torch_cross_entropy": 0.6974578326077298,
+      "hls_cross_entropy": 0.6914776624514699,
+      "logit_mae": 0.0033534133789362387,
+      "logit_max_abs": 0.03911852836608887,
+      "hls_predict_seconds": 246.28168693599946
+    },
+    {
+      "dataset_index": 6634,
+      "target": 696,
+      "torch_top5": [
+        647,
+        696,
+        473,
+        957,
+        809
+      ],
+      "hls_top5": [
+        647,
+        696,
+        473,
+        957,
+        809
+      ],
+      "torch_cross_entropy": 3.364035271460973,
+      "hls_cross_entropy": 3.357202514571145,
+      "logit_mae": 0.00777125931228511,
+      "logit_max_abs": 0.060217857360839844,
+      "hls_predict_seconds": 247.62169215700033
+    },
+    {
+      "dataset_index": 4969,
+      "target": 545,
+      "torch_top5": [
+        545,
+        479,
+        535,
+        676,
+        534
+      ],
+      "hls_top5": [
+        545,
+        479,
+        535,
+        676,
+        534
+      ],
+      "torch_cross_entropy": 1.2024818886402517,
+      "hls_cross_entropy": 1.2197113779679527,
+      "logit_mae": 0.004046036620158702,
+      "logit_max_abs": 0.06451141834259033,
+      "hls_predict_seconds": 246.36461992499972
+    },
+    {
+      "dataset_index": 7808,
+      "target": 800,
+      "torch_top5": [
+        800,
+        529,
+        692,
+        492,
+        417
+      ],
+      "hls_top5": [
+        800,
+        529,
+        692,
+        492,
+        417
+      ],
+      "torch_cross_entropy": 1.1733777453035283,
+      "hls_cross_entropy": 1.175784697708078,
+      "logit_mae": 0.005992218440864235,
+      "logit_max_abs": 0.04005289077758789,
+      "hls_predict_seconds": 247.05615728000066
+    },
+    {
+      "dataset_index": 5866,
+      "target": 626,
+      "torch_top5": [
+        626,
+        282,
+        710,
+        709,
+        281
+      ],
+      "hls_top5": [
+        626,
+        282,
+        710,
+        709,
+        281
+      ],
+      "torch_cross_entropy": 1.7024442813724001,
+      "hls_cross_entropy": 1.7327662161848374,
+      "logit_mae": 0.008344250315101817,
+      "logit_max_abs": 0.07402563095092773,
+      "hls_predict_seconds": 247.30080535200068
+    }
+  ]
+}
