@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,7 +49,12 @@ def main():
                 parser.error("既存の実行条件と一致しません")
             status.update(pid=os.getpid(), state="running")
         write_status(status_path, status)
-        def evaluate_block(block, output):
+        status_lock = threading.Lock()
+
+        def evaluate_block(block, output, entry):
+            with status_lock:
+                entry.update(state="running", started_at=datetime.now(timezone.utc).isoformat())
+                write_status(status_path, status)
             command = [
                 sys.executable, str(ROOT / "benchmarks/run_hls4ml.py"),
                 "--config", str(CONFIG_DIR / f"{block}.json"), "--limit", str(args.limit),
@@ -69,22 +75,22 @@ def main():
             for block in BLOCKS:
                 if status["blocks"].get(block, {}).get("state") == "completed":
                     continue
-                started = datetime.now(timezone.utc).isoformat()
                 output = EXPERIMENT_DIR / block / f"{datetime.now(timezone.utc):%Y-%m-%d-%H-%M-%S-%f}-result.json"
                 entry = {"state": "queued", "output": str(output.relative_to(ROOT))}
                 status["blocks"][block] = entry
-                futures[pool.submit(evaluate_block, block, output)] = (block, output, entry, started)
+                futures[pool.submit(evaluate_block, block, output, entry)] = (block, output, entry)
             for future in as_completed(futures):
                 block, output, entry, started = futures[future]
                 code, elapsed = future.result()
-                entry.update(started_at=started, elapsed_seconds=elapsed, exit_code=code,
+                entry.update(elapsed_seconds=elapsed, exit_code=code,
                              finished_at=datetime.now(timezone.utc).isoformat())
                 if code or not output.is_file() or not output.with_suffix(".md").is_file():
                     entry["state"] = "failed"
                     failed = True
                 else:
                     entry["state"] = "completed"
-                write_status(status_path, status)
+                with status_lock:
+                    write_status(status_path, status)
                 print(f"{entry['state']} {block} {elapsed:.2f}s", flush=True)
         if failed:
             status["state"] = "failed"
