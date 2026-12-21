@@ -13,13 +13,14 @@ from pathlib import Path
 import hls4ml
 import numpy as np
 import torch
-import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 from torchvision.datasets import ImageFolder
 from torchvision.models import ResNet50_Weights, resnet50
 
 from assets.datasets.prepare import DATA, ROOT as ASSET_ROOT, verify_tree
 from benchmarks.hls4ml_report import render_report
+from benchmarks.logit_metrics import (image_metrics, summarize, write_image_header,
+                                     write_image_row, write_metadata_csv)
 from benchmarks.hls4ml_sim_compat import prepare_simulation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,10 +50,15 @@ def main():
             parser.error("ブロック別設定以外では --output を指定してください")
         stamp = started_at.strftime("%Y-%m-%d-%H-%M-%S-%f")
         args.output = BLOCK_EXPERIMENT_DIR / block / f"{stamp}-result.json"
-    if is_block:
-        report_path = args.output.with_suffix(".md")
-        if args.output.resolve() == report_path.resolve():
-            parser.error("結果のファイル名には .md 以外の拡張子を使用してください")
+    if args.output.suffix != ".json":
+        parser.error("結果のファイル名には .json を指定してください")
+    report_path = args.output.with_suffix(".md")
+    images_path = args.output.with_suffix(".images.csv")
+    metadata_path = args.output.with_suffix(".metadata.csv")
+    temporary_csv = images_path.with_suffix(".csv.tmp")
+    if any(path.exists() for path in (args.output, report_path, images_path, metadata_path, temporary_csv)):
+        parser.error("出力先に既存の結果があります。新しいファイル名を指定してください")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     registry = json.loads((ASSET_ROOT / "registry.json").read_text(encoding="utf-8"))
     if args.dataset not in registry["datasets"] or args.limit < 0:
         parser.error("dataset または limit が不正です")
@@ -101,39 +107,32 @@ def main():
         compile_seconds = time.perf_counter() - start
         print(f"C++ コンパイル完了 {compile_seconds:.2f}s", flush=True)
         rows = []
-        with torch.inference_mode():
+        with torch.inference_mode(), temporary_csv.open("x", encoding="utf-8", newline="") as stream:
+            writer = write_image_header(stream, 1000)
             for index, (images, folders) in zip(indices, loader):
-                target = torch.tensor([labels[folders.item()]])
+                target = labels[folders.item()]
+                if args.torch_device == "cuda":
+                    torch.cuda.synchronize()
+                start = time.perf_counter()
                 fp = baseline(images.to(args.torch_device)).cpu()
+                torch_seconds = time.perf_counter() - start
                 start = time.perf_counter()
                 prediction = graph.predict(np.ascontiguousarray(images.numpy(), dtype=np.float32))
                 predict_seconds = time.perf_counter() - start
-                hls = torch.from_numpy(np.asarray(prediction).reshape(1, 1000)).double()
-                if not torch.isfinite(hls).all():
-                    raise ValueError("hls4ml 出力に非有限値があります")
-                diff = (fp.double() - hls).abs()
-                fp_top = fp.topk(5, dim=1).indices[0].tolist()
-                hls_top = hls.topk(5, dim=1).indices[0].tolist()
-                rows.append({
-                    "dataset_index": index, "target": target.item(),
-                    "torch_top5": fp_top, "hls_top5": hls_top,
-                    "torch_cross_entropy": F.cross_entropy(fp.double(), target).item(),
-                    "hls_cross_entropy": F.cross_entropy(hls, target).item(),
-                    "logit_mae": diff.mean().item(), "logit_max_abs": diff.max().item(),
-                    "hls_predict_seconds": predict_seconds,
-                })
+                reference = fp.numpy().reshape(1000)
+                fixed = np.asarray(prediction).reshape(1000)
+                row = image_metrics(reference, fixed, target)
+                row.update(dataset_index=index, image_path=str(Path(dataset.samples[index][0]).relative_to(DATA)),
+                           target=target, torch_predict_seconds=torch_seconds,
+                           hls_predict_seconds=predict_seconds)
+                write_image_row(writer, row, reference, fixed)
+                rows.append(row)
                 print(f"評価済み {len(rows)}/{len(indices)}", flush=True)
+        temporary_csv.replace(images_path)
 
     if not rows:
         raise ValueError("評価画像がありません")
     count = len(rows)
-    metrics = {}
-    for name in ("torch", "hls"):
-        metrics[name] = {
-            "top1_percent": 100 * sum(r[f"{name}_top5"][0] == r["target"] for r in rows) / count,
-            "top5_percent": 100 * sum(r["target"] in r[f"{name}_top5"] for r in rows) / count,
-            "cross_entropy": sum(r[f"{name}_cross_entropy"] for r in rows) / count,
-        }
     try:
         config_path = str(args.config.resolve().relative_to(ROOT))
     except ValueError:
@@ -148,19 +147,17 @@ def main():
         "torch_version": torch.__version__, "hls4ml_version": hls4ml.__version__,
         "torch_device": args.torch_device,
         "backend": "Vitis", "simulation_compatibility_patch": True, "cpp_optimization": "-O2",
-        "compile_seconds": compile_seconds, "metrics": metrics,
-        "top1_agreement_percent": 100 * sum(r["torch_top5"][0] == r["hls_top5"][0] for r in rows) / count,
-        "logit_mae": sum(r["logit_mae"] for r in rows) / count,
-        "logit_max_abs": max(r["logit_max_abs"] for r in rows),
+        "compile_seconds": compile_seconds,
+        **summarize(rows),
+        "images_csv": images_path.name, "metadata_csv": metadata_path.name,
         "per_image": rows,
     }
-    if is_block:
-        report = render_report(block, result, args.output, report_path)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
+    report = render_report(block, result, args.output, report_path, is_block=is_block)
+    write_metadata_csv(metadata_path, result, config)
+    report_path.write_text(report, encoding="utf-8")
+
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if is_block:
-        report_path.write_text(report, encoding="utf-8")
-        print(f"レポートを保存しました {report_path}")
+    print(f"レポートを保存しました {report_path}")
     print(json.dumps({k: v for k, v in result.items() if k != "per_image"}, ensure_ascii=False, indent=2))
 
 

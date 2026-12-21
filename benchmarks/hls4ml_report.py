@@ -50,7 +50,7 @@ def parameter_section(block, result):
 """ + "\n".join(rows) + "\n"
 
 
-def render_report(block, result, result_path, report_path):
+def render_report(block, result, result_path, report_path, *, is_block=True):
     """測定条件と集計値を画像別データへのリンク付きで返す。"""
     title = f"ResNet-50 {block} の固定小数点評価"
     result_link = quote(os.path.relpath(result_path.resolve(), report_path.parent.resolve()))
@@ -68,7 +68,27 @@ def render_report(block, result, result_path, report_path):
             f"{simulated - original:+.{digits}f} |"
         )
     table = "\n".join(rows)
-    parameters = parameter_section(block, result)
+    parameters = parameter_section(block, result) if is_block else ""
+    extra = ""
+    if "kl_divergence" in result:
+        extra = f"""
+## 出力分布と数値誤差
+
+| 指標 | 値 |
+|---|---:|
+| KL divergence (FP32 → 固定小数点、画像平均、nat) | {result["kl_divergence"]:.10g} |
+| Logit RMSE (全画像・全クラス) | {result["logit_rmse"]:.10g} |
+| Centered Logit RMSE (画像平均) | {result["centered_logit_rmse"]:.10g} |
+| ΔNLL (固定小数点 − FP32、画像平均) | {result["delta_nll"]:+.10g} |
+| Margin (FP32 / 固定小数点、画像平均) | {result["torch_margin"]:.10g} / {result["hls_margin"]:.10g} |
+| ΔMargin (固定小数点 − FP32、画像平均) | {result["delta_margin"]:+.10g} |
+| 絶対 ΔMargin (画像平均) | {result["abs_delta_margin"]:.10g} |
+
+Margin は各モデルの上位 1 位と 2 位の logit 差。NLL と KL は自然対数を使用する。
+画像別の全 logit・指標は [{result["images_csv"]}]({quote(result["images_csv"])})、
+実行条件・設定・集計値は [{result["metadata_csv"]}]({quote(result["metadata_csv"])}) を参照。
+"""
+
     return f"""---
 title: "{title}"
 date: {result["finished_at"][:10]}
@@ -106,6 +126,7 @@ Bottleneck ブロック別の固定小数点設定で ResNet-50 を評価し、�
 Top-1 予測の一致率は {result["top1_agreement_percent"]:.2f}%。
 logit の平均絶対誤差は {result["logit_mae"]:.6g}、最大絶対誤差は {result["logit_max_abs"]:.6g}。
 
+{extra}
 [測定結果 JSON と画像別データ]({result_link})
 
 ## 適用範囲

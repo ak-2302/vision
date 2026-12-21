@@ -89,7 +89,9 @@ def main():
                 code, elapsed = future.result()
                 entry.update(elapsed_seconds=elapsed, exit_code=code,
                              finished_at=datetime.now(timezone.utc).isoformat())
-                if code or not output.is_file() or not output.with_suffix(".md").is_file():
+                if code or not all(path.is_file() for path in (
+                    output, output.with_suffix(".md"), output.with_suffix(".images.csv"),
+                    output.with_suffix(".metadata.csv"))):
                     entry["state"] = "failed"
                     failed = True
                 else:
