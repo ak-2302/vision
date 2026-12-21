@@ -78,7 +78,11 @@ def main():
                 output = EXPERIMENT_DIR / block / f"{datetime.now(timezone.utc):%Y-%m-%d-%H-%M-%S-%f}-result.json"
                 entry = {"state": "queued", "output": str(output.relative_to(ROOT))}
                 status["blocks"][block] = entry
-                futures[pool.submit(evaluate_block, block, output, entry)] = (block, output, entry)
+                futures[block] = (output, entry)
+            futures = {
+                pool.submit(evaluate_block, block, output, entry): (block, output, entry)
+                for block, (output, entry) in futures.items()
+            }
             for future in as_completed(futures):
                 block, output, entry, started = futures[future]
                 code, elapsed = future.result()
