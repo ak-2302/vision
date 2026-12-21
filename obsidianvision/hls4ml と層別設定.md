@@ -66,4 +66,4 @@ ResNet-50 の4ステージから順に3、4、6、3個の Bottleneck を取り�
 
 hls4ml 1.3.1 の Vitis バックエンドで16設定すべてを変換し、対象の168ノードの変更後の型を確認した。JSON の差分も照合し、各ファイルの対象外の設定が基準と一致することを確認した。
 
-GPU3t では `benchmarks/run_hls4ml.py` の `--config` に対象の JSON を指定する。FP32 比較モデルの実行先は `--torch-device` で指定できる。[[GPU3t 実験環境]] を参照。16条件の精度測定は未実施。
+GPU3t では `benchmarks/run_hls4ml.py` の `--config` に対象の JSON を指定する。FP32 比較モデルの実行先は `--torch-device` で指定できる。[[GPU3t 実験環境]] を参照。保存先と実行手順は [[exp/exp1_resnet50_blockwise/exp1_resnet50_blockwise|実験1]] に記録した。

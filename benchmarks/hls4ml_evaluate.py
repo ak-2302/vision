@@ -7,6 +7,7 @@ import platform
 import random
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import hls4ml
@@ -18,9 +19,12 @@ from torchvision.datasets import ImageFolder
 from torchvision.models import ResNet50_Weights, resnet50
 
 from assets.datasets.prepare import DATA, ROOT as ASSET_ROOT, verify_tree
+from benchmarks.hls4ml_report import render_report
 from benchmarks.hls4ml_sim_compat import prepare_simulation
 
 ROOT = Path(__file__).resolve().parents[1]
+BLOCK_CONFIG_DIR = ROOT / "configs/hls4ml/resnet50_blockwise"
+BLOCK_EXPERIMENT_DIR = ROOT / "obsidianvision/exp/exp1_resnet50_blockwise"
 
 
 def sha256(path):
@@ -35,8 +39,20 @@ def main():
     parser.add_argument("--limit", type=int, default=10, help="0 は全画像")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--torch-device", choices=("cpu", "cuda"), default="cpu", help="FP32 比較モデルの実行先")
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path, help="ブロック別設定では既定の保存先を使用できます")
     args = parser.parse_args()
+    started_at = datetime.now(timezone.utc)
+    is_block = args.config.resolve().parent == BLOCK_CONFIG_DIR
+    block = args.config.stem
+    if args.output is None:
+        if not is_block:
+            parser.error("ブロック別設定以外では --output を指定してください")
+        stamp = started_at.strftime("%Y-%m-%d-%H-%M-%S-%f")
+        args.output = BLOCK_EXPERIMENT_DIR / block / f"{stamp}-result.json"
+    if is_block:
+        report_path = args.output.with_suffix(".md")
+        if args.output.resolve() == report_path.resolve():
+            parser.error("結果のファイル名には .md 以外の拡張子を使用してください")
     registry = json.loads((ASSET_ROOT / "registry.json").read_text(encoding="utf-8"))
     if args.dataset not in registry["datasets"] or args.limit < 0:
         parser.error("dataset または limit が不正です")
@@ -124,6 +140,8 @@ def main():
         config_path = str(args.config)
     result = {
         "experiment": "hls4ml_cpp_simulation", "config": config_path,
+        "started_at": started_at.isoformat(),
+        "finished_at": datetime.now(timezone.utc).isoformat(),
         "config_sha256": sha256(args.config), "weights": weights.name,
         "dataset": args.dataset, "dataset_tree_sha256": registry["datasets"][args.dataset]["tree_sha256"],
         "seed": args.seed, "images": count, "platform": platform.platform(),
@@ -136,7 +154,13 @@ def main():
         "logit_max_abs": max(r["logit_max_abs"] for r in rows),
         "per_image": rows,
     }
+    if is_block:
+        report = render_report(block, result, args.output, report_path)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if is_block:
+        report_path.write_text(report, encoding="utf-8")
+        print(f"レポートを保存しました {report_path}")
     print(json.dumps({k: v for k, v in result.items() if k != "per_image"}, ensure_ascii=False, indent=2))
 
 
