@@ -46,6 +46,7 @@ def prepare_simulation(project_dir):
                 raise RuntimeError(f"{name} が想定と異なります")
             header.write_text(source.replace(declaration, "#include <complex>"), encoding="utf-8")
     build = """import concurrent.futures
+import os
 import subprocess
 from pathlib import Path
 
@@ -60,7 +61,7 @@ def compile_source(source):
     subprocess.run([*flags, "-c", str(source), "-o", str(obj)], check=True)
     return str(obj)
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.environ.get("VISION_HLS_BUILD_JOBS", "3"))) as pool:
     objects = list(pool.map(compile_source, sources))
 subprocess.run(["g++", "-shared", *objects, "-o", "firmware/myproject-STAMP.so"], check=True)
 """

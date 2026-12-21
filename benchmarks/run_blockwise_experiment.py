@@ -61,8 +61,9 @@ def main():
                 "--seed", str(args.seed), "--torch-device", args.torch_device, "--output", str(output),
             ]
             environment = os.environ.copy()
-            environment.setdefault("OMP_NUM_THREADS", "4")
-            environment.setdefault("MKL_NUM_THREADS", "4")
+            environment["OMP_NUM_THREADS"] = "1"
+            environment["MKL_NUM_THREADS"] = "1"
+            environment["VISION_HLS_BUILD_JOBS"] = "1"
             start = time.monotonic()
             with (run_dir / f"{block}.log").open("a", encoding="utf-8") as log:
                 result = subprocess.run(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT)
