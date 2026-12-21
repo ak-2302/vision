@@ -1,7 +1,53 @@
 """hls4ml の測定結果から Obsidian 用レポートを作る。"""
 
+import hashlib
+import json
 import os
+import re
+from pathlib import Path
 from urllib.parse import quote
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BLOCKS = [f"layer{stage}_{index}" for stage, count in enumerate((3, 4, 6, 3), 1) for index in range(count)]
+
+
+def parameter_section(block, result):
+    """測定時のハッシュと照合した設定から対象ノードの型を表示する。"""
+    path = ROOT / result["config"]
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != result["config_sha256"]:
+        raise ValueError(f"測定時の設定と SHA-256 が一致しません: {path}")
+    config = json.loads(data)
+    index = BLOCKS.index(block)
+    add = "add" if index == 0 else f"add_{index}"
+    rows = []
+    widths = set()
+    for name, layer in config["LayerName"].items():
+        if name.startswith(block + "_") or name == add:
+            precision = layer.get("Precision", {})
+            fields = []
+            for role in ("weight", "scale", "bias", "accum", "result"):
+                if role in precision:
+                    fields.append(f"{role} `{precision[role]}`")
+                    match = re.match(r"ap_fixed<(\d+),(\d+),", precision[role])
+                    if match:
+                        widths.add((int(match[1]), int(match[2])))
+            rows.append(f"| `{name}` | {'、'.join(fields)} |")
+    width_rows = "\n".join(f"| {w} | {i} | {w - i} |" for w, i in sorted(widths))
+    return """## 固定小数点パラメータ
+
+対象ブロックの設定値を記載する。W は全ビット幅、I は符号を含む整数部幅、小数部は W−I ビット。
+
+| 全ビット幅 W | 整数部 I | 小数部 W−I |
+|---:|---:|---:|
+""" + width_rows + """
+
+各ノードの型と役割
+
+| hls4ml ノード | Precision |
+|---|---|
+""" + "\n".join(rows) + "\n"
 
 
 def render_report(block, result, result_path, report_path):
@@ -22,6 +68,7 @@ def render_report(block, result, result_path, report_path):
             f"{simulated - original:+.{digits}f} |"
         )
     table = "\n".join(rows)
+    parameters = parameter_section(block, result)
     return f"""---
 title: "{title}"
 date: {result["finished_at"][:10]}
@@ -49,6 +96,7 @@ Bottleneck ブロック別の固定小数点設定で ResNet-50 を評価し、�
 - FP32 は `{result["torch_device"]}`、固定小数点は {result["backend"]} バックエンドの C++ シミュレーションを使用。
 - コード生成とコンパイルの合計は {result["compile_seconds"]:.2f} 秒。
 
+{parameters}
 ## 結果
 
 | 指標 | PyTorch FP32 | hls4ml 固定小数点 | 固定小数点 − FP32 |
