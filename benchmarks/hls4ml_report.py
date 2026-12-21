@@ -53,6 +53,9 @@ def parameter_section(block, result):
 def render_report(block, result, result_path, report_path, *, is_block=True):
     """測定条件と集計値を画像別データへのリンク付きで返す。"""
     title = f"ResNet-50 {block} の固定小数点評価"
+    config_name = Path(result["config"]).stem
+    if config_name.startswith(block + "_w"):
+        title += f" ({config_name[len(block) + 2:]} bit)"
     result_link = quote(os.path.relpath(result_path.resolve(), report_path.parent.resolve()))
     comparison = result["metrics"]["torch"]
     fixed = result["metrics"]["hls"]

@@ -22,6 +22,7 @@ from benchmarks.hls4ml_report import render_report
 from benchmarks.logit_metrics import (image_metrics, summarize, write_image_header,
                                      write_image_row, write_metadata_csv)
 from benchmarks.hls4ml_sim_compat import prepare_simulation
+from benchmarks.prepare_bitwidth_sweep import OUTPUT as SWEEP_CONFIG_DIR, BLOCKS as SWEEP_BLOCKS, WIDTHS
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK_CONFIG_DIR = ROOT / "configs/hls4ml/resnet50_blockwise"
@@ -45,11 +46,20 @@ def main():
     started_at = datetime.now(timezone.utc)
     is_block = args.config.resolve().parent == BLOCK_CONFIG_DIR
     block = args.config.stem
+    is_sweep = args.config.resolve().parent == SWEEP_CONFIG_DIR
+    if is_sweep:
+        block, separator, width = args.config.stem.rpartition("_w")
+        if not separator or block not in SWEEP_BLOCKS or width not in {str(w) for w in WIDTHS}:
+            parser.error("ビット幅設定のファイル名が不正です")
+        is_block = True
     if args.output is None:
         if not is_block:
             parser.error("ブロック別設定以外では --output を指定してください")
         stamp = started_at.strftime("%Y-%m-%d-%H-%M-%S-%f")
-        args.output = BLOCK_EXPERIMENT_DIR / block / f"{stamp}-result.json"
+        if is_sweep:
+            args.output = ROOT / "obsidianvision/exp/exp2_resnet50_bitwidth_sweep" / block / f"w{width}" / f"{stamp}-result.json"
+        else:
+            args.output = BLOCK_EXPERIMENT_DIR / block / f"{stamp}-result.json"
     if args.output.suffix != ".json":
         parser.error("結果のファイル名には .json を指定してください")
     report_path = args.output.with_suffix(".md")
