@@ -1,0 +1,58 @@
+{
+  "experiment": "hls4ml_cpp_simulation",
+  "config": "configs/hls4ml/resnet50_fixed_high.json",
+  "config_sha256": "8789310f1bb8a8b90755d9dbd82718b2a3bd3b3f005a5d2cc17eb0e938f29ada",
+  "weights": "IMAGENET1K_V2",
+  "dataset": "matched-frequency",
+  "dataset_tree_sha256": "33b168b3c82316bc86e005f3d9de59207828f5add118aa7f4bada62f51c31e90",
+  "seed": 0,
+  "images": 1,
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "torch_version": "2.6.0+cu118",
+  "hls4ml_version": "1.3.1",
+  "torch_device": "cuda",
+  "backend": "Vitis",
+  "simulation_compatibility_patch": true,
+  "cpp_optimization": "-O2",
+  "compile_seconds": 60.502172857999994,
+  "metrics": {
+    "torch": {
+      "top1_percent": 100.0,
+      "top5_percent": 100.0,
+      "cross_entropy": 1.2111668499471382
+    },
+    "hls": {
+      "top1_percent": 100.0,
+      "top5_percent": 100.0,
+      "cross_entropy": 1.2111689300212256
+    }
+  },
+  "top1_agreement_percent": 100.0,
+  "logit_mae": 4.6812556684017183e-07,
+  "logit_max_abs": 3.337860107421875e-06,
+  "per_image": [
+    {
+      "dataset_index": 6311,
+      "target": 667,
+      "torch_top5": [
+        667,
+        400,
+        501,
+        522,
+        775
+      ],
+      "hls_top5": [
+        667,
+        400,
+        501,
+        522,
+        775
+      ],
+      "torch_cross_entropy": 1.2111668499471382,
+      "hls_cross_entropy": 1.2111689300212256,
+      "logit_mae": 4.6812556684017183e-07,
+      "logit_max_abs": 3.337860107421875e-06,
+      "hls_predict_seconds": 147.01615486600002
+    }
+  ]
+}

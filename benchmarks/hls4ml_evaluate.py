@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--dataset", default="matched-frequency")
     parser.add_argument("--limit", type=int, default=10, help="0 は全画像")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--torch-device", choices=("cpu", "cuda"), default="cpu", help="FP32 比較モデルの実行先")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     registry = json.loads((ASSET_ROOT / "registry.json").read_text(encoding="utf-8"))
@@ -61,7 +62,12 @@ def main():
     if args.limit:
         indices = random.Random(args.seed).sample(indices, min(args.limit, len(indices)))
     loader = DataLoader(Subset(dataset, indices), batch_size=1, shuffle=False)
-    baseline = resnet50(weights=weights).eval()
+    if args.torch_device == "cuda":
+        if not torch.cuda.is_available():
+            parser.error("CUDA が利用できません")
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    baseline = resnet50(weights=weights).eval().to(args.torch_device)
     source = resnet50(weights=weights).eval()
     source.avgpool = torch.nn.AvgPool2d(7)
 
@@ -82,7 +88,7 @@ def main():
         with torch.inference_mode():
             for index, (images, folders) in zip(indices, loader):
                 target = torch.tensor([labels[folders.item()]])
-                fp = baseline(images)
+                fp = baseline(images.to(args.torch_device)).cpu()
                 start = time.perf_counter()
                 prediction = graph.predict(np.ascontiguousarray(images.numpy(), dtype=np.float32))
                 predict_seconds = time.perf_counter() - start
@@ -112,12 +118,17 @@ def main():
             "top5_percent": 100 * sum(r["target"] in r[f"{name}_top5"] for r in rows) / count,
             "cross_entropy": sum(r[f"{name}_cross_entropy"] for r in rows) / count,
         }
+    try:
+        config_path = str(args.config.resolve().relative_to(ROOT))
+    except ValueError:
+        config_path = str(args.config)
     result = {
-        "experiment": "hls4ml_cpp_simulation", "config": str(args.config),
+        "experiment": "hls4ml_cpp_simulation", "config": config_path,
         "config_sha256": sha256(args.config), "weights": weights.name,
         "dataset": args.dataset, "dataset_tree_sha256": registry["datasets"][args.dataset]["tree_sha256"],
         "seed": args.seed, "images": count, "platform": platform.platform(),
         "torch_version": torch.__version__, "hls4ml_version": hls4ml.__version__,
+        "torch_device": args.torch_device,
         "backend": "Vitis", "simulation_compatibility_patch": True, "cpp_optimization": "-O2",
         "compile_seconds": compile_seconds, "metrics": metrics,
         "top1_agreement_percent": 100 * sum(r["torch_top5"][0] == r["hls_top5"][0] for r in rows) / count,

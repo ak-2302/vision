@@ -50,7 +50,7 @@ import subprocess
 from pathlib import Path
 
 root = Path.cwd()
-flags = ["g++", "-O2", "-w", "-fPIC", "-std=c++23", "-Ifirmware/ap_types/",
+flags = ["g++", "-O2", "-w", "-fPIC", "-std=c++17", "-Ifirmware/ap_types/",
          '-DWEIGHTS_DIR="' + str(root / "firmware/weights") + '"']
 sources = [Path("firmware/myproject.cpp"), Path("myproject_bridge.cpp")]
 sources.extend(sorted(Path("firmware").glob("vision_csim_*.cpp")))
