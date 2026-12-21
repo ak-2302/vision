@@ -1,6 +1,7 @@
 """16個の Bottleneck 設定を順番に評価し、進捗と実行時間を保存する。"""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import fcntl
 import json
 import os
@@ -24,11 +25,14 @@ def write_status(path, status):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--torch-device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--run-dir", type=Path, required=True)
     args = parser.parse_args()
+    if args.workers < 1 or args.workers > len(BLOCKS):
+        parser.error("workers は1〜16を指定してください")
     if args.limit < 0:
         parser.error("limit は0以上を指定してください")
     run_dir = args.run_dir.resolve()
@@ -44,16 +48,7 @@ def main():
                 parser.error("既存の実行条件と一致しません")
             status.update(pid=os.getpid(), state="running")
         write_status(status_path, status)
-        for block in BLOCKS:
-            if status["blocks"].get(block, {}).get("state") == "completed":
-                continue
-            started = datetime.now(timezone.utc).isoformat()
-            start = time.monotonic()
-            output = EXPERIMENT_DIR / block / f"{datetime.now(timezone.utc):%Y-%m-%d-%H-%M-%S-%f}-result.json"
-            entry = {"state": "running", "started_at": started, "output": str(output.relative_to(ROOT))}
-            status["blocks"][block] = entry
-            write_status(status_path, status)
-            print(f"開始 {block} {started}", flush=True)
+        def evaluate_block(block, output):
             command = [
                 sys.executable, str(ROOT / "benchmarks/run_hls4ml.py"),
                 "--config", str(CONFIG_DIR / f"{block}.json"), "--limit", str(args.limit),
@@ -62,19 +57,39 @@ def main():
             environment = os.environ.copy()
             environment.setdefault("OMP_NUM_THREADS", "4")
             environment.setdefault("MKL_NUM_THREADS", "4")
+            start = time.monotonic()
             with (run_dir / f"{block}.log").open("a", encoding="utf-8") as log:
                 result = subprocess.run(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT)
-            entry.update(elapsed_seconds=time.monotonic() - start, exit_code=result.returncode,
-                         finished_at=datetime.now(timezone.utc).isoformat())
-            if result.returncode or not output.is_file() or not output.with_suffix(".md").is_file():
-                entry["state"] = "failed"
-                status["state"] = "failed"
+            return result.returncode, time.monotonic() - start
+
+        status["workers"] = args.workers
+        failed = False
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futures = {}
+            for block in BLOCKS:
+                if status["blocks"].get(block, {}).get("state") == "completed":
+                    continue
+                started = datetime.now(timezone.utc).isoformat()
+                output = EXPERIMENT_DIR / block / f"{datetime.now(timezone.utc):%Y-%m-%d-%H-%M-%S-%f}-result.json"
+                entry = {"state": "queued", "output": str(output.relative_to(ROOT))}
+                status["blocks"][block] = entry
+                futures[pool.submit(evaluate_block, block, output)] = (block, output, entry, started)
+            for future in as_completed(futures):
+                block, output, entry, started = futures[future]
+                code, elapsed = future.result()
+                entry.update(started_at=started, elapsed_seconds=elapsed, exit_code=code,
+                             finished_at=datetime.now(timezone.utc).isoformat())
+                if code or not output.is_file() or not output.with_suffix(".md").is_file():
+                    entry["state"] = "failed"
+                    failed = True
+                else:
+                    entry["state"] = "completed"
                 write_status(status_path, status)
-                print(f"失敗 {block}", flush=True)
-                return 1
-            entry["state"] = "completed"
+                print(f"{entry['state']} {block} {elapsed:.2f}s", flush=True)
+        if failed:
+            status["state"] = "failed"
             write_status(status_path, status)
-            print(f"完了 {block} {entry['elapsed_seconds']:.2f}s", flush=True)
+            return 1
         status["state"] = "completed"
         write_status(status_path, status)
         print("全16条件の評価が完了しました", flush=True)
