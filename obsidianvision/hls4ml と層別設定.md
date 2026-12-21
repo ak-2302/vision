@@ -47,3 +47,23 @@ Conv ごとに weight、bias、result、accum を編集できます。
 `configs/hls4ml/resnet50_fp32.json` は hls4ml の数値型を `float` に指定します。
 176エントリの変換と54個の重み型の反映を確認しました。
 PyTorch との数値一致、C++ シミュレーション、RTL 合成は未検証です。
+
+## Bottleneck ブロック別の精度設定
+
+`configs/hls4ml/resnet50_blockwise/` に16個の JSON を用意した。
+ResNet-50 の4ステージから順に3、4、6、3個の Bottleneck を取り出し、1ファイルにつき1ブロックの精度を変更する。ファイル名のブロック番号はステージ内で0から数える。
+
+| ステージ | 設定ファイルの範囲 | 残差加算ノード |
+|---|---|---|
+| layer1 | `layer1_0.json` 〜 `layer1_2.json` | `add` 〜 `add_2` |
+| layer2 | `layer2_0.json` 〜 `layer2_3.json` | `add_3` 〜 `add_6` |
+| layer3 | `layer3_0.json` 〜 `layer3_5.json` | `add_7` 〜 `add_12` |
+| layer4 | `layer4_0.json` 〜 `layer4_2.json` | `add_13` 〜 `add_15` |
+
+基準となる `resnet50_fixed_high.json` の `ap_fixed<40,8,AP_RND_CONV,AP_SAT>` を、対象ブロック内で `ap_fixed<16,8,AP_RND_CONV,AP_SAT>` に変更する。整数部を符号込み8ビットに固定したため、小数部が32ビットから8ビットに減る。初回比較の幅として全ブロックに同じ値を適用する。
+
+変更対象は畳み込みの重み、バッチ正規化の scale と bias、各演算の出力。残差加算と、各ステージの先頭ブロックにある downsample 分岐も含む。畳み込みの累積器は96ビット、バイアスは80ビットの基準設定を使う。
+
+hls4ml 1.3.1 の Vitis バックエンドで16設定すべてを変換し、対象の168ノードの変更後の型を確認した。JSON の差分も照合し、各ファイルの対象外の設定が基準と一致することを確認した。
+
+GPU3t では `benchmarks/run_hls4ml.py` の `--config` に対象の JSON を指定する。FP32 比較モデルの実行先は `--torch-device` で指定できる。[[GPU3t 実験環境]] を参照。16条件の精度測定は未実施。
